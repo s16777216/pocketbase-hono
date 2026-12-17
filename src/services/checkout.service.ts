@@ -9,7 +9,7 @@ export class CheckoutService {
     private readonly logger: Logger,
   ) {}
 
-  async execute(userId: string, amount: number) {
+  async execute(userId: string, amount: number, requestId = '') {
     if (amount <= 0) {
       throw new Error('Amount must be greater than 0');
     }
@@ -18,6 +18,7 @@ export class CheckoutService {
     await this.mailer.sendReceipt(userId, order.id);
 
     this.logger.info('Order checkout completed', {
+      requestId,
       userId,
       orderId: order.id,
       amount,

@@ -14,6 +14,7 @@ RUN apk add --no-cache ca-certificates unzip wget \
 WORKDIR /pb
 
 COPY pb_hooks /pb/pb_hooks
+COPY pb_migrations /pb/pb_migrations
 
 EXPOSE 8090
 

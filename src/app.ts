@@ -27,14 +27,15 @@ export function createApp(
   services: Services = createServices(),
   internalSecret: string = process.env.INTERNAL_SECRET || '',
 ) {
+  if (!internalSecret) {
+    throw new Error('INTERNAL_SECRET is required');
+  }
+
   const app = new Hono<AppEnv>()
     .use('*', honoLogger())
     // 1. 統一驗證請求來源是否為 PocketBase，並注入 Service 容器與 Request ID
     .use('/internal/*', async (c, next) => {
-      if (
-        internalSecret &&
-        c.req.header('X-Webhook-Secret') !== internalSecret
-      ) {
+      if (c.req.header('X-Webhook-Secret') !== internalSecret) {
         return c.json({ error: 'Forbidden' }, 403);
       }
       c.set('requestId', c.req.header('X-Request-Id') || '');
@@ -55,9 +56,12 @@ export function createApp(
       zValidator('json', checkoutRequestSchema),
       async (c) => {
         const userId = c.get('userId');
+        const requestId = c.get('requestId');
         const { amount } = c.req.valid('json');
 
-        const order = await c.get('services').checkout.execute(userId, amount);
+        const order = await c
+          .get('services')
+          .checkout.execute(userId, amount, requestId);
         return c.json({ ok: true, order });
       },
     );

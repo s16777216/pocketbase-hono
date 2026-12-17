@@ -22,13 +22,19 @@ function toDomain(record: PbOrderRecord): Order {
 }
 
 export class PocketBaseOrderRepo implements OrderRepo {
-  constructor(private readonly pb: PocketBase) {}
+  constructor(
+    private readonly pb: PocketBase,
+    private readonly ensureAuth: () => Promise<void>,
+  ) {}
 
   async createOrder(userId: string, amount: number): Promise<Order> {
+    await this.ensureAuth();
+
+    // 示範範本預設建立為 pending，實際金流請於付款回調成功後再更新為 paid
     const record = await this.pb.collection('orders').create<PbOrderRecord>({
       user: userId,
       amount,
-      status: 'paid',
+      status: 'pending',
     });
 
     return toDomain(record);
