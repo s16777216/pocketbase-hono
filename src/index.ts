@@ -1,0 +1,12 @@
+import { serve } from '@hono/node-server';
+import { createApp } from './app.js';
+
+const port = Number(process.env.HONO_PORT || 3000);
+const app = createApp();
+
+serve({
+  fetch: app.fetch,
+  port,
+});
+
+console.log(`Hono internal service listening on http://0.0.0.0:${port}`);

@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Env
+.env
+
+# Build outputs
+dist/
+
+# PocketBase local data
+pocketbase/pb_data/
+pocketbase/pocketbase
+pocketbase/pocketbase.exe
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
