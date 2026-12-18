@@ -25,15 +25,38 @@ function getFreePort(): Promise<number> {
   });
 }
 
+function runPbCli(pbBin: string, args: string[], label: string): void {
+  const res = spawnSync(pbBin, args, {
+    encoding: 'utf-8',
+    timeout: 15_000,
+  });
+  if (res.error) {
+    throw new Error(`pocketbase ${label} error: ${res.error.message}`);
+  }
+  if (res.status !== 0) {
+    throw new Error(
+      `pocketbase ${label} failed (exit ${res.status}): ${res.stderr || res.stdout}`,
+    );
+  }
+}
+
 async function waitForHealth(
   url: string,
+  pbProc: ChildProcess,
   getLogs: () => string,
   timeoutMs = 10_000,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (pbProc.exitCode !== null || pbProc.signalCode !== null) {
+      const logs = getLogs().trim();
+      throw new Error(
+        `PocketBase exited early (code=${pbProc.exitCode}, signal=${pbProc.signalCode})${logs ? `\nPocketBase stderr:\n${logs}` : ''}`,
+      );
+    }
+
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(1_000) });
       if (res.ok) return;
     } catch {
       // retry until ready
@@ -92,17 +115,13 @@ export async function startStack(pbBin: string): Promise<TestStack> {
     const superuserEmail = 'e2e-admin@example.com';
     const superuserPassword = 'e2e-password-1234';
 
-    // 1. 套用 migration 與建立 Superuser
-    const migrateRes = spawnSync(
+    // 1. 套用 migration 與建立 Superuser（附帶 CLI timeout 與 error 檢查）
+    runPbCli(
       pbBin,
       ['migrate', 'up', '--dir', tmpDir, '--migrationsDir', migrationsDir],
-      { encoding: 'utf-8' },
+      'migrate up',
     );
-    if (migrateRes.status !== 0) {
-      throw new Error(`pocketbase migrate up failed: ${migrateRes.stderr}`);
-    }
-
-    const upsertRes = spawnSync(
+    runPbCli(
       pbBin,
       [
         'superuser',
@@ -112,11 +131,8 @@ export async function startStack(pbBin: string): Promise<TestStack> {
         '--dir',
         tmpDir,
       ],
-      { encoding: 'utf-8' },
+      'superuser upsert',
     );
-    if (upsertRes.status !== 0) {
-      throw new Error(`pocketbase superuser upsert failed: ${upsertRes.stderr}`);
-    }
 
     // 2. 啟動真實 Hono Server（指向這個暫存 PocketBase）
     process.env.PB_URL = pbUrl;
@@ -160,7 +176,11 @@ export async function startStack(pbBin: string): Promise<TestStack> {
       pbStderrChunks.push(chunk.toString('utf-8'));
     });
 
-    await waitForHealth(`${pbUrl}/api/health`, () => pbStderrChunks.join(''));
+    await waitForHealth(
+      `${pbUrl}/api/health`,
+      pbProc,
+      () => pbStderrChunks.join(''),
+    );
 
     const superuserPb = new PocketBase(pbUrl);
     superuserPb.autoCancellation(false);
