@@ -1,5 +1,5 @@
 /// <reference path="../pb_data/types.d.ts" />
-// 統一攔截 /api/custom/* 並轉發至內網 Hono 服務
+// 統一攔截 /api/custom/{path...} 並轉發至內網 Hono 服務 /{path}
 // 注意：PocketBase 的 handler 在獨立環境執行，讀不到檔案層或外層迴圈的變數，必須從 e.request 讀取。
 
 for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
@@ -17,7 +17,7 @@ for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
       e.request.header.get("X-Request-Id") || $security.randomString(16);
 
     const reqOptions = {
-      url: `${base}/internal/${subPath}${query ? "?" + query : ""}`,
+      url: `${base}/${subPath}${query ? "?" + query : ""}`,
       method: verb,
       headers: {
         "Content-Type": "application/json",

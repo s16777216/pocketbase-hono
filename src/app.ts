@@ -34,7 +34,7 @@ export function createApp(
   const app = new Hono<AppEnv>()
     .use('*', honoLogger())
     // 1. 統一驗證請求來源是否為 PocketBase，並注入 Service 容器與 Request ID
-    .use('/internal/*', async (c, next) => {
+    .use('*', async (c, next) => {
       if (c.req.header('X-Webhook-Secret') !== internalSecret) {
         return c.json({ error: 'Forbidden' }, 403);
       }
@@ -42,16 +42,16 @@ export function createApp(
       c.set('services', services);
       await next();
     })
-    // 公開路由（免登入）
-    .get('/internal/health', (c) => {
+    // 公開路由（免登入）— 對應 PocketBase GET /api/custom/health
+    .get('/health', (c) => {
       return c.json({
         ok: true,
         requestId: c.get('requestId'),
       });
     })
-    // 受保護路由（需登入 + Zod DTO 執行期驗證，同時讓 Hono RPC hc 推導輸入型別）
+    // 受保護路由（需登入 + Zod DTO 執行期驗證）— 對應 PocketBase POST /api/custom/checkout
     .post(
-      '/internal/checkout',
+      '/checkout',
       requireAuth,
       zValidator('json', checkoutRequestSchema),
       async (c) => {

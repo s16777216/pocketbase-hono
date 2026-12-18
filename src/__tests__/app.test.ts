@@ -26,27 +26,27 @@ describe('Hono App 路由、權限與 DTO 驗證測試', () => {
   });
 
   it('缺少 X-Webhook-Secret 應回傳 403', async () => {
-    const res = await app.request('/internal/health');
+    const res = await app.request('/health');
     expect(res.status).toBe(403);
   });
 
   it('帶入錯誤的 X-Webhook-Secret 應回傳 403', async () => {
-    const res = await app.request('/internal/health', {
+    const res = await app.request('/health', {
       headers: { 'X-Webhook-Secret': 'wrong-secret' },
     });
     expect(res.status).toBe(403);
   });
 
-  it('公開路由 /internal/health 帶正確密鑰應回傳 200', async () => {
-    const res = await app.request('/internal/health', {
+  it('公開路由 /health 帶正確密鑰應回傳 200', async () => {
+    const res = await app.request('/health', {
       headers: { 'X-Webhook-Secret': 'test-secret', 'X-Request-Id': 'req-1' },
     });
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, requestId: 'req-1' });
   });
 
-  it('受保護路由 /internal/checkout 未帶 X-User-Id 應回傳 401', async () => {
-    const res = await app.request('/internal/checkout', {
+  it('受保護路由 /checkout 未帶 X-User-Id 應回傳 401', async () => {
+    const res = await app.request('/checkout', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -58,7 +58,7 @@ describe('Hono App 路由、權限與 DTO 驗證測試', () => {
   });
 
   it('DTO 驗證失敗（amount <= 0）應回傳 400', async () => {
-    const res = await app.request('/internal/checkout', {
+    const res = await app.request('/checkout', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -70,8 +70,8 @@ describe('Hono App 路由、權限與 DTO 驗證測試', () => {
     expect(res.status).toBe(400);
   });
 
-  it('受保護路由 /internal/checkout 帶齊密鑰、X-User-Id 與合法 DTO 應回傳 200', async () => {
-    const res = await app.request('/internal/checkout', {
+  it('受保護路由 /checkout 帶齊密鑰、X-User-Id 與合法 DTO 應回傳 200', async () => {
+    const res = await app.request('/checkout', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
