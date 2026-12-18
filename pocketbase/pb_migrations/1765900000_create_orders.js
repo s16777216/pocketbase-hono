@@ -24,6 +24,7 @@ migrate((app) => {
         name: "amount",
         type: "number",
         required: true,
+        onlyInt: true,
         min: 1,
       },
       {
@@ -32,6 +33,18 @@ migrate((app) => {
         required: true,
         maxSelect: 1,
         values: ["pending", "paid", "cancelled"],
+      },
+      {
+        name: "created",
+        type: "autodate",
+        onCreate: true,
+        onUpdate: false,
+      },
+      {
+        name: "updated",
+        type: "autodate",
+        onCreate: true,
+        onUpdate: true,
       },
     ],
   });

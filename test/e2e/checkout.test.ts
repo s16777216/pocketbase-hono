@@ -4,11 +4,16 @@ import { startStack, type TestStack } from '../support/stack.js';
 
 const pbBin = process.env.PB_BIN;
 
-describe.skipIf(!pbBin)('E2E: PocketBase -> proxy.pb.js -> Hono -> orders', () => {
+describe('E2E: PocketBase -> proxy.pb.js -> Hono -> orders', () => {
   let stack: TestStack;
 
   beforeAll(async () => {
-    stack = await startStack(pbBin!);
+    if (!pbBin) {
+      throw new Error(
+        'PB_BIN environment variable is required to run E2E tests (e.g. PB_BIN=/path/to/pocketbase npm run test:e2e)',
+      );
+    }
+    stack = await startStack(pbBin);
   }, 20_000);
 
   afterAll(async () => {
@@ -25,7 +30,7 @@ describe.skipIf(!pbBin)('E2E: PocketBase -> proxy.pb.js -> Hono -> orders', () =
     expect(body.requestId).toBeTruthy();
   });
 
-  it('已登入使用者透過 /api/custom/checkout 建立訂單，且權限邊界生效', async () => {
+  it('已登入使用者透過 /api/custom/checkout 建立訂單，且回傳完整欄位與權限邊界生效', async () => {
     // 1. 建立兩個測試使用者
     await stack.superuserPb.collection('users').create({
       email: 'alice@example.com',
@@ -60,11 +65,18 @@ describe.skipIf(!pbBin)('E2E: PocketBase -> proxy.pb.js -> Hono -> orders', () =
     expect(checkoutRes.status).toBe(200);
     const checkoutBody = (await checkoutRes.json()) as {
       ok: boolean;
-      order: { id: string; amount: number; status: string };
+      order: {
+        id: string;
+        userId: string;
+        amount: number;
+        status: string;
+        createdAt: string;
+      };
     };
     expect(checkoutBody.ok).toBe(true);
     expect(checkoutBody.order.amount).toBe(500);
     expect(checkoutBody.order.status).toBe('pending');
+    expect(checkoutBody.order.createdAt).toBeTruthy();
 
     // 3. Alice 可以從 PocketBase 查到自己剛建立的訂單
     const aliceOrders = await alicePb.collection('orders').getFullList();

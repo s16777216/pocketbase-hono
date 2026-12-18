@@ -48,6 +48,12 @@ docker compose up -d --build
 ```bash
 npm install
 npm run typecheck
-npm test
+npm test        # 單元測試與 Hono 路由測試（src/）
 npm run dev
+```
+
+### 4. 執行 E2E 端對端測試
+需準備與 `pocketbase/Dockerfile` 相同版本（`0.40.6`）的 PocketBase 執行檔，透過 `PB_BIN` 指定路徑：
+```powershell
+$env:PB_BIN="C:\path\to\pocketbase.exe"; npm run test:e2e
 ```
