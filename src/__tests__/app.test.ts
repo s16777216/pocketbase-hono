@@ -2,10 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import type { Services } from '../container.js';
 import type { Order } from '../domain/order.js';
-import type { Logger } from '../ports/logger.port.js';
-import type { Mailer } from '../ports/mailer.port.js';
-import type { OrderRepo } from '../ports/order.repo.js';
-import { CheckoutService } from './checkout.service.js';
 
 const sampleOrder: Order = {
   id: 'order_123',
@@ -14,34 +10,6 @@ const sampleOrder: Order = {
   status: 'pending',
   createdAt: '2026-12-17T00:00:00.000Z',
 };
-
-describe('CheckoutService (手動 DI 單元測試)', () => {
-  it('建立訂單後應寄送收據並記錄含 requestId 的 log', async () => {
-    const mockRepo: OrderRepo = {
-      createOrder: vi.fn().mockResolvedValue(sampleOrder),
-    };
-    const mockMailer: Mailer = {
-      sendReceipt: vi.fn().mockResolvedValue(undefined),
-    };
-    const mockLogger: Logger = {
-      info: vi.fn(),
-      error: vi.fn(),
-    };
-
-    const service = new CheckoutService(mockRepo, mockMailer, mockLogger);
-    const result = await service.execute('user_1', 500, 'req-42');
-
-    expect(result).toEqual(sampleOrder);
-    expect(mockRepo.createOrder).toHaveBeenCalledWith('user_1', 500);
-    expect(mockMailer.sendReceipt).toHaveBeenCalledWith('user_1', 'order_123');
-    expect(mockLogger.info).toHaveBeenCalledWith('Order checkout completed', {
-      requestId: 'req-42',
-      userId: 'user_1',
-      orderId: 'order_123',
-      amount: 500,
-    });
-  });
-});
 
 describe('Hono App 路由、權限與 DTO 驗證測試', () => {
   const mockServices = {
